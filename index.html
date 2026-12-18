@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8fafc">
-<title>Barcode Generator V9.10 · GROP3</title>
+<title>Barcode Generator V9.11 · GROP3</title>
 <style>
 :root{--ink:#172033;--muted:#718096;--line:#e2e8f0;--blue:#2860e8;--green:#21834f}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(#f8fafc,#fff);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
@@ -168,7 +168,7 @@ footer{text-align:center;color:#a0a8b5;font-size:13px;margin-top:25px}
     </details>
     <p id="diagMeta" style="font-size:13px;line-height:1.45;margin:8px 0">Esta informação ajuda a perceber em que passo a leitura falha.</p><div id="candidateChoices" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
   </section>
-  <footer>Barcode Generator V9.10 · GROP3</footer>
+  <footer>Barcode Generator V9.11 · GROP3</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js">
 const historyToggle=document.getElementById('historyToggle');
@@ -457,22 +457,47 @@ historyToggle.addEventListener('click',()=>{
     const message=document.getElementById('message');
     if(!btn||btn.dataset.voiceReady==='1')return;
     btn.dataset.voiceReady='1';
-    let rec=null,active=false;
+    let rec=null,active=false,timer=null,finished=false;
     const words={zero:'0',oh:'0',um:'1',uma:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9'};
     const say=s=>{if(message)message.textContent=s};
     const digitsFrom=s=>{
       const tokens=s.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]+|[0-9]+/g)||[];
       return tokens.map(t=>/^\d+$/.test(t)?t:(words[t]||'')).join('');
     };
-    const stop=()=>{active=false;btn.classList.remove('listening');btn.textContent='🎙 Dizer os 9 algarismos';};
+    const stop=()=>{
+      active=false;
+      if(timer){clearTimeout(timer);timer=null;}
+      btn.classList.remove('listening');
+      btn.textContent='🎙 Dizer os 9 algarismos';
+    };
+    const complete=result=>{
+      if(finished)return;
+      finished=true;
+      stop();
+      try{if(rec)rec.stop()}catch(e){}
+      input.value=result;
+      const form=document.getElementById('entryForm');
+      if(form)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+      say('Número reconhecido por voz: '+result+'. Código de barras gerado.');
+    };
     btn.addEventListener('click',()=>{
       const API=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(!API){say('Este Chrome não disponibiliza reconhecimento de voz nesta configuração.');return;}
       if(active){try{rec.stop()}catch(e){}stop();say('Leitura por voz cancelada.');return;}
       try{
-        rec=new API();rec.lang='pt-PT';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=5;
-        rec.onstart=()=>{active=true;btn.classList.add('listening');btn.textContent='● A ouvir…';say('A ouvir. Diz os nove algarismos, um a um.');};
+        finished=false;
+        rec=new API();rec.lang='pt-PT';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=5;
+        rec.onstart=()=>{
+          active=true;btn.classList.add('listening');btn.textContent='● A ouvir…';
+          say('A ouvir. Tens 10 segundos para dizer os nove algarismos.');
+          timer=setTimeout(()=>{
+            if(!active)return;
+            stop();try{rec.stop()}catch(e){}
+            say('Tempo esgotado. Não foram reconhecidos os nove algarismos. Tenta novamente.');
+          },10000);
+        };
         rec.onresult=e=>{
+          if(!active||finished)return;
           let result='';
           for(let i=0;i<e.results.length;i++){
             for(let j=0;j<e.results[i].length;j++){
@@ -480,17 +505,15 @@ historyToggle.addEventListener('click',()=>{
               if(candidate.length>result.length)result=candidate;
             }
           }
-          stop();
-          if(result.length===9){
-            input.value=result;
-            const form=document.getElementById('entryForm');
-            if(form)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
-            say('Número reconhecido por voz: '+result+'. Código de barras gerado.');
-          }else if(result.length>0){input.value=result.slice(0,9);say('Reconheci '+result.length+' algarismos. Repete, mais devagar, um a um.');}
-          else say('Não consegui reconhecer os algarismos. Tenta novamente.');
+          if(result.length>=9){complete(result.slice(0,9));return;}
+          if(result.length>0)say('Reconheci '+result.length+' de 9 algarismos…');
         };
-        rec.onerror=e=>{stop();const errors={'not-allowed':'Autoriza o microfone para este site nas definições do Chrome.','service-not-allowed':'O serviço de voz não está autorizado. Verifica as permissões do Chrome.','no-speech':'Não detetei voz. Tenta novamente.','audio-capture':'Não consegui aceder ao microfone.','network':'O reconhecimento de voz precisa de ligação à Internet.'};say(errors[e.error]||('Falha no reconhecimento de voz: '+e.error));};
-        rec.onend=()=>{if(active)stop();};
+        rec.onerror=e=>{
+          stop();
+          const errors={'not-allowed':'Autoriza o microfone para este site nas definições do Chrome.','service-not-allowed':'O serviço de voz não está autorizado. Verifica as permissões do Chrome.','no-speech':'Não detetei voz. Tenta novamente.','audio-capture':'Não consegui aceder ao microfone.','network':'O reconhecimento de voz precisa de ligação à Internet.'};
+          say(errors[e.error]||('Falha no reconhecimento de voz: '+e.error));
+        };
+        rec.onend=()=>{if(active){stop();say('A escuta terminou antes de reconhecer os nove algarismos. Tenta novamente.');}};
         say('A iniciar o microfone…');
         rec.start();
       }catch(err){stop();say('Não foi possível iniciar o microfone: '+(err.message||err));}
