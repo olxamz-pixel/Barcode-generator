@@ -209,10 +209,10 @@ historyToggle.addEventListener('click',()=>{
  let recognition=null,voiceActive=false;
  const spokenDigits={zero:'0',oh:'0',um:'1',uma:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9'};
  function transcriptToDigits(transcript){
-   const words=transcript.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').match(/[a-z]+|[0-9]+/g)||[];
+   const words=transcript.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]+|[0-9]+/g)||[];
    let digits='';
    for(const word of words){
-     if(/^\\d+$/.test(word))digits+=word;
+     if(/^\d+$/.test(word))digits+=word;
      else if(Object.prototype.hasOwnProperty.call(spokenDigits,word))digits+=spokenDigits[word];
    }
    return digits;
