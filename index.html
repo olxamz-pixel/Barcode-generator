@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8fafc">
-<title>Barcode Generator V9.7 · GROP3</title>
+<title>Barcode Generator V9.8 · GROP3</title>
 <style>
 :root{--ink:#172033;--muted:#718096;--line:#e2e8f0;--blue:#2860e8;--green:#21834f}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(#f8fafc,#fff);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
@@ -16,6 +16,7 @@ h1{text-align:center;font-size:clamp(30px,7vw,52px);letter-spacing:-1.5px;line-h
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 .action{min-height:62px;border-radius:16px;border:1px solid var(--line);background:white;font-size:clamp(14px,3.6vw,18px);font-weight:650;box-shadow:0 2px 4px #1018280b;color:#111827;padding:10px}
 .action.primary{background:var(--blue);border-color:var(--blue);color:white;box-shadow:0 8px 18px #2860e82a}
+.voice-action{grid-column:1/-1;min-height:52px;border-style:dashed;color:#2860e8;background:#f8fbff}.voice-action.listening{background:#eaf2ff;border-color:#2860e8;animation:voicePulse 1s ease-in-out infinite alternate}@keyframes voicePulse{to{box-shadow:0 0 0 4px #2860e822}}
 .inputwrap{display:flex;align-items:center;gap:10px;border:1px solid #dfe4ec;border-radius:18px;background:white;padding:8px 9px 8px 18px;box-shadow:0 2px 4px #1018280a}
 .hash{font-size:29px;color:#98a3b3}
 input[type=text]{min-width:0;width:100%;border:0;outline:0;font:inherit;font-size:clamp(21px,5vw,28px);color:#1f2937;background:transparent}
@@ -103,6 +104,7 @@ footer{text-align:center;color:#a0a8b5;font-size:13px;margin-top:25px}
     <div class="actions">
       <button class="action primary" id="cameraBtn" type="button">◎ Ler com câmara</button>
       <button class="action" id="galleryBtn" type="button">▧ Escolher fotografia</button>
+      <button class="action voice-action" id="voiceBtn" type="button">🎙 Dizer os 9 algarismos</button>
       <input id="photoFile" type="file" accept="image/*" hidden>
     </div>
 
@@ -163,7 +165,7 @@ footer{text-align:center;color:#a0a8b5;font-size:13px;margin-top:25px}
     </details>
     <p id="diagMeta" style="font-size:13px;line-height:1.45;margin:8px 0">Esta informação ajuda a perceber em que passo a leitura falha.</p><div id="candidateChoices" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
   </section>
-  <footer>Barcode Generator V9.5 · GROP3</footer>
+  <footer>Barcode Generator V9.8 · GROP3</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js">
 const historyToggle=document.getElementById('historyToggle');
@@ -201,6 +203,48 @@ historyToggle.addEventListener('click',()=>{
    recent.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='recent';b.textContent=v;b.addEventListener('click',()=>draw(v,false));recentBox.appendChild(b)});
    if(!recent.length){const p=document.createElement('p');p.className='note';p.textContent='Os códigos recentes aparecerão aqui.';recentBox.appendChild(p)}
  }
+
+ const voiceBtn=document.getElementById('voiceBtn');
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ let recognition=null,voiceActive=false;
+ const spokenDigits={zero:'0',oh:'0',um:'1',uma:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9'};
+ function transcriptToDigits(transcript){
+   const words=transcript.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').match(/[a-z]+|[0-9]+/g)||[];
+   let digits='';
+   for(const word of words){
+     if(/^\\d+$/.test(word))digits+=word;
+     else if(Object.prototype.hasOwnProperty.call(spokenDigits,word))digits+=spokenDigits[word];
+   }
+   return digits;
+ }
+ function stopVoice(){
+   voiceActive=false;voiceBtn.classList.remove('listening');voiceBtn.textContent='🎙 Dizer os 9 algarismos';
+   if(recognition){try{recognition.stop()}catch(_){}}
+ }
+ voiceBtn.addEventListener('click',()=>{
+   if(!SpeechRecognition){tell('O reconhecimento de voz não é suportado neste navegador. Usa o Chrome ou introduz os algarismos manualmente.');return}
+   if(voiceActive){stopVoice();tell('Leitura por voz cancelada.');return}
+   recognition=new SpeechRecognition();
+   recognition.lang='pt-PT';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=3;
+   recognition.onstart=()=>{voiceActive=true;voiceBtn.classList.add('listening');voiceBtn.textContent='● A ouvir…';tell('Diz os 9 algarismos, um a um, em português.')};
+   recognition.onresult=(event)=>{
+     let digits='';
+     for(let i=0;i<event.results.length;i++){
+       for(let j=0;j<event.results[i].length;j++){
+         const candidate=transcriptToDigits(event.results[i][j].transcript);
+         if(candidate.length>=9){digits=candidate;break}
+       }
+       if(digits.length>=9)break;
+     }
+     stopVoice();
+     if(digits.length===9){draw(digits);tell('Número reconhecido por voz: '+digits+'. Code 128 gerado.')}
+     else if(digits.length>9){input.value=digits.slice(0,9);tell('Foram reconhecidos mais de 9 algarismos ('+digits.length+'). Repete mais devagar, um a um.')}
+     else{tell('Só reconheci '+digits.length+' de 9 algarismos. Tenta novamente, dizendo cada algarismo separadamente.')}
+   };
+   recognition.onerror=(event)=>{stopVoice();const messages={not-allowed:'Permite o acesso ao microfone nas definições do navegador.',no-speech:'Não detetei voz. Tenta novamente num local mais silencioso.',audio-capture:'Não foi possível aceder ao microfone.',network:'O reconhecimento de voz precisa de ligação à Internet neste navegador.'};tell(messages[event.error]||'Não foi possível reconhecer a voz. Tenta novamente.')};
+   recognition.onend=()=>{if(voiceActive)stopVoice()};
+   try{recognition.start()}catch(e){stopVoice();tell('Não foi possível iniciar o microfone. Tenta novamente.')}
+ });
  form.addEventListener('submit',e=>{e.preventDefault();draw(input.value.trim())});
  input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,9);tell('')});
  document.getElementById('galleryBtn').addEventListener('click',()=>photoFile.click());
