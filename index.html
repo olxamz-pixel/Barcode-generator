@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8fafc">
-<title>Barcode Generator V9.8 · GROP3</title>
+<title>Barcode Generator V9.9 · GROP3</title>
 <style>
 :root{--ink:#172033;--muted:#718096;--line:#e2e8f0;--blue:#2860e8;--green:#21834f}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(#f8fafc,#fff);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
@@ -165,7 +165,7 @@ footer{text-align:center;color:#a0a8b5;font-size:13px;margin-top:25px}
     </details>
     <p id="diagMeta" style="font-size:13px;line-height:1.45;margin:8px 0">Esta informação ajuda a perceber em que passo a leitura falha.</p><div id="candidateChoices" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
   </section>
-  <footer>Barcode Generator V9.8 · GROP3</footer>
+  <footer>Barcode Generator V9.9 · GROP3</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js">
 const historyToggle=document.getElementById('historyToggle');
@@ -204,47 +204,6 @@ historyToggle.addEventListener('click',()=>{
    if(!recent.length){const p=document.createElement('p');p.className='note';p.textContent='Os códigos recentes aparecerão aqui.';recentBox.appendChild(p)}
  }
 
- const voiceBtn=document.getElementById('voiceBtn');
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- let recognition=null,voiceActive=false;
- const spokenDigits={zero:'0',oh:'0',um:'1',uma:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9'};
- function transcriptToDigits(transcript){
-   const words=transcript.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]+|[0-9]+/g)||[];
-   let digits='';
-   for(const word of words){
-     if(/^\d+$/.test(word))digits+=word;
-     else if(Object.prototype.hasOwnProperty.call(spokenDigits,word))digits+=spokenDigits[word];
-   }
-   return digits;
- }
- function stopVoice(){
-   voiceActive=false;voiceBtn.classList.remove('listening');voiceBtn.textContent='🎙 Dizer os 9 algarismos';
-   if(recognition){try{recognition.stop()}catch(_){}}
- }
- voiceBtn.addEventListener('click',()=>{
-   if(!SpeechRecognition){tell('O reconhecimento de voz não é suportado neste navegador. Usa o Chrome ou introduz os algarismos manualmente.');return}
-   if(voiceActive){stopVoice();tell('Leitura por voz cancelada.');return}
-   recognition=new SpeechRecognition();
-   recognition.lang='pt-PT';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=3;
-   recognition.onstart=()=>{voiceActive=true;voiceBtn.classList.add('listening');voiceBtn.textContent='● A ouvir…';tell('Diz os 9 algarismos, um a um, em português.')};
-   recognition.onresult=(event)=>{
-     let digits='';
-     for(let i=0;i<event.results.length;i++){
-       for(let j=0;j<event.results[i].length;j++){
-         const candidate=transcriptToDigits(event.results[i][j].transcript);
-         if(candidate.length>=9){digits=candidate;break}
-       }
-       if(digits.length>=9)break;
-     }
-     stopVoice();
-     if(digits.length===9){draw(digits);tell('Número reconhecido por voz: '+digits+'. Code 128 gerado.')}
-     else if(digits.length>9){input.value=digits.slice(0,9);tell('Foram reconhecidos mais de 9 algarismos ('+digits.length+'). Repete mais devagar, um a um.')}
-     else{tell('Só reconheci '+digits.length+' de 9 algarismos. Tenta novamente, dizendo cada algarismo separadamente.')}
-   };
-   recognition.onerror=(event)=>{stopVoice();const messages={not-allowed:'Permite o acesso ao microfone nas definições do navegador.',no-speech:'Não detetei voz. Tenta novamente num local mais silencioso.',audio-capture:'Não foi possível aceder ao microfone.',network:'O reconhecimento de voz precisa de ligação à Internet neste navegador.'};tell(messages[event.error]||'Não foi possível reconhecer a voz. Tenta novamente.')};
-   recognition.onend=()=>{if(voiceActive)stopVoice()};
-   try{recognition.start()}catch(e){stopVoice();tell('Não foi possível iniciar o microfone. Tenta novamente.')}
- });
  form.addEventListener('submit',e=>{e.preventDefault();draw(input.value.trim())});
  input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,9);tell('')});
  document.getElementById('galleryBtn').addEventListener('click',()=>photoFile.click());
@@ -484,6 +443,57 @@ historyToggle.addEventListener('click',()=>{
  });
  document.getElementById('printBtn').addEventListener('click',()=>window.print());
  renderRecent();draw('208090351',false);
+})();
+</script>
+
+<script>
+(function(){
+  function setupVoice(){
+    const btn=document.getElementById('voiceBtn');
+    const input=document.getElementById('number');
+    const message=document.getElementById('message');
+    if(!btn||btn.dataset.voiceReady==='1')return;
+    btn.dataset.voiceReady='1';
+    let rec=null,active=false;
+    const words={zero:'0',oh:'0',um:'1',uma:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9'};
+    const say=s=>{if(message)message.textContent=s};
+    const digitsFrom=s=>{
+      const tokens=s.toLocaleLowerCase('pt-PT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]+|[0-9]+/g)||[];
+      return tokens.map(t=>/^\d+$/.test(t)?t:(words[t]||'')).join('');
+    };
+    const stop=()=>{active=false;btn.classList.remove('listening');btn.textContent='🎙 Dizer os 9 algarismos';};
+    btn.addEventListener('click',()=>{
+      const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!API){say('Este Chrome não disponibiliza reconhecimento de voz nesta configuração.');return;}
+      if(active){try{rec.stop()}catch(e){}stop();say('Leitura por voz cancelada.');return;}
+      try{
+        rec=new API();rec.lang='pt-PT';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=5;
+        rec.onstart=()=>{active=true;btn.classList.add('listening');btn.textContent='● A ouvir…';say('A ouvir. Diz os nove algarismos, um a um.');};
+        rec.onresult=e=>{
+          let result='';
+          for(let i=0;i<e.results.length;i++){
+            for(let j=0;j<e.results[i].length;j++){
+              const candidate=digitsFrom(e.results[i][j].transcript);
+              if(candidate.length>result.length)result=candidate;
+            }
+          }
+          stop();
+          if(result.length===9){
+            input.value=result;
+            const form=document.getElementById('entryForm');
+            if(form)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+            say('Número reconhecido por voz: '+result+'. Código de barras gerado.');
+          }else if(result.length>0){input.value=result.slice(0,9);say('Reconheci '+result.length+' algarismos. Repete, mais devagar, um a um.');}
+          else say('Não consegui reconhecer os algarismos. Tenta novamente.');
+        };
+        rec.onerror=e=>{stop();const errors={'not-allowed':'Autoriza o microfone para este site nas definições do Chrome.','service-not-allowed':'O serviço de voz não está autorizado. Verifica as permissões do Chrome.','no-speech':'Não detetei voz. Tenta novamente.','audio-capture':'Não consegui aceder ao microfone.','network':'O reconhecimento de voz precisa de ligação à Internet.'};say(errors[e.error]||('Falha no reconhecimento de voz: '+e.error));};
+        rec.onend=()=>{if(active)stop();};
+        say('A iniciar o microfone…');
+        rec.start();
+      }catch(err){stop();say('Não foi possível iniciar o microfone: '+(err.message||err));}
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupVoice);else setupVoice();
 })();
 </script>
 </body>
