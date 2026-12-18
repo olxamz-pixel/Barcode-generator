@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f8fafc">
-<title>Barcode Generator V9.9 · GROP3</title>
+<title>Barcode Generator V9.10 · GROP3</title>
 <style>
 :root{--ink:#172033;--muted:#718096;--line:#e2e8f0;--blue:#2860e8;--green:#21834f}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(#f8fafc,#fff);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
-main{width:min(100% - 28px,650px);margin:0 auto;padding:28px 0 48px}
-h1{text-align:center;font-size:clamp(30px,7vw,52px);letter-spacing:-1.5px;line-height:1.1;margin:8px 0 24px;font-weight:800}
-.subtitle{text-align:center;color:#687588;font-size:clamp(16px,4vw,23px);line-height:1.45;margin:0 auto 30px;max-width:570px}
+main{width:min(100% - 28px,650px);margin:0 auto;padding:14px 0 40px}
+.page-heading{text-align:center;margin:0 auto 16px;padding:0 4px}
+h1{text-align:center;font-size:clamp(25px,6vw,36px);letter-spacing:-1px;line-height:1.08;margin:0 0 5px;font-weight:800}
+.subtitle{text-align:center;color:#687588;font-size:clamp(13px,3.5vw,16px);line-height:1.35;margin:0 auto;max-width:570px}
 .panel{border:1px solid #edf0f5;border-radius:32px;padding:clamp(17px,5vw,32px);background:rgba(255,255,255,.45)}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:25px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:17px}
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 .action{min-height:62px;border-radius:16px;border:1px solid var(--line);background:white;font-size:clamp(14px,3.6vw,18px);font-weight:650;box-shadow:0 2px 4px #1018280b;color:#111827;padding:10px}
 .action.primary{background:var(--blue);border-color:var(--blue);color:white;box-shadow:0 8px 18px #2860e82a}
@@ -27,7 +28,7 @@ hr{border:0;border-top:1px solid var(--line);margin:0 0 25px}
 .clear{border:0;background:transparent;color:#98a3b3;font-size:23px;padding:4px 0 4px 12px}
 .recents{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .recent{border:1px solid #dfe4ec;background:white;border-radius:13px;padding:14px 6px;font-size:clamp(16px,4vw,21px);letter-spacing:.3px;color:#4b5563;overflow-wrap:anywhere}
-.status{width:max-content;max-width:100%;margin:30px auto 25px;border-radius:999px;background:#effbf4;color:var(--green);padding:12px 18px;font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px}
+.status{width:max-content;max-width:100%;margin:18px auto 14px;border-radius:999px;background:#effbf4;color:var(--green);padding:12px 18px;font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px}
 .dot{width:11px;height:11px;border-radius:50%;background:#26bd70;display:inline-block;flex:none}
 .result{background:#fff;border:1px solid #edf0f5;border-radius:24px;padding:22px 12px;text-align:center;overflow:hidden}
 .result-label{font-size:15px;color:#98a3b3;margin-bottom:12px}
@@ -98,8 +99,10 @@ footer{text-align:center;color:#a0a8b5;font-size:13px;margin-top:25px}
 </head>
 <body>
 <main>
-  <h1>Barcode Generator</h1>
-  <p class="subtitle">Reconhece 9 algarismos impressos e cria um código de barras Code 128.</p>
+  <header class="page-heading">
+    <h1>Barcode Generator</h1>
+    <p class="subtitle">Reconhece 9 algarismos impressos e cria um código de barras Code 128.</p>
+  </header>
   <section class="panel">
     <div class="actions">
       <button class="action primary" id="cameraBtn" type="button">◎ Ler com câmara</button>
@@ -165,7 +168,7 @@ footer{text-align:center;color:#a0a8b5;font-size:13px;margin-top:25px}
     </details>
     <p id="diagMeta" style="font-size:13px;line-height:1.45;margin:8px 0">Esta informação ajuda a perceber em que passo a leitura falha.</p><div id="candidateChoices" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
   </section>
-  <footer>Barcode Generator V9.9 · GROP3</footer>
+  <footer>Barcode Generator V9.10 · GROP3</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js">
 const historyToggle=document.getElementById('historyToggle');
